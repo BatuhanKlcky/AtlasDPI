@@ -33,12 +33,14 @@ namespace AtlasDPI
         public int ApiPort;
         public bool DiscordEnabled;
         public bool RobloxEnabled;
+        public bool WattpadEnabled;
+        public bool ArchiveEnabled;
         public List<string> CustomDomains;
         public int LogMaxBytes;
 
         public ProxyConfig()
         {
-            Version = "1.0.0";
+            Version = "2.1.0";
             Mode = "auto";
             HttpsPort = 443;
             HttpPort = 80;
@@ -48,6 +50,8 @@ namespace AtlasDPI
             ApiPort = 44399;
             DiscordEnabled = true;
             RobloxEnabled = true;
+            WattpadEnabled = false;
+            ArchiveEnabled = false;
             CustomDomains = new List<string>();
             LogMaxBytes = 1048576;
         }
@@ -188,7 +192,7 @@ namespace AtlasDPI
 
     public static class ProxyEngine
     {
-        public const string EngineVersion = "1.0.0";
+        public const string EngineVersion = "2.1.0";
 
         // 15 DPI bypass strategies ordered from fastest/most compatible to strongest fallback
         public static readonly string[] Strategies = new string[]
@@ -209,6 +213,16 @@ namespace AtlasDPI
         private static readonly string[] RobloxSuffixes = new string[]
         {
             "roblox.com", "rbxcdn.com", "rbx.com", "blox.com", "robloxlabs.com", "rbxinfra.net"
+        };
+
+        private static readonly string[] WattpadSuffixes = new string[]
+        {
+            "wattpad.com", "w.tt", "wattpad.net"
+        };
+
+        private static readonly string[] ArchiveSuffixes = new string[]
+        {
+            "archive.org", "pastebin.com"
         };
 
         private static readonly DoHProvider[] DoHProviders = new DoHProvider[]
@@ -255,6 +269,8 @@ namespace AtlasDPI
         private static volatile bool _dnsRunning;
         private static volatile string _lastError = "";
         private static volatile bool _isTuning;
+        private static volatile string _activeDohProvider = "Cloudflare";
+        private static volatile int _activeDohIdx = 0;
 
         private static long _activeConnections;
         private static long _totalConnections;
@@ -263,6 +279,9 @@ namespace AtlasDPI
         private static long _dnsCacheHits;
         private static long _bytesIn;
         private static long _bytesOut;
+        private static long _latencySumMs;
+        private static long _latencyCount;
+        private static int _softFailStreak;
         private static int _dnsTxId = new Random().Next(1, 60000);
         private static DateTime _startedUtc;
         private static long _lastNetEventTicks;
@@ -609,6 +628,8 @@ namespace AtlasDPI
                             Dictionary<string, object> svc = (Dictionary<string, object>)dict["services"];
                             cfg.DiscordEnabled = GetBool(svc, "Discord", true);
                             cfg.RobloxEnabled = GetBool(svc, "Roblox", true);
+                            cfg.WattpadEnabled = GetBool(svc, "Wattpad", false);
+                            cfg.ArchiveEnabled = GetBool(svc, "Archive", false);
                         }
 
                         if (dict.ContainsKey("customDomains") && dict["customDomains"] is System.Collections.ArrayList)
@@ -634,6 +655,14 @@ namespace AtlasDPI
                 if (cfg.RobloxEnabled)
                 {
                     foreach (string s in RobloxSuffixes) suffixes.Add(s);
+                }
+                if (cfg.WattpadEnabled)
+                {
+                    foreach (string s in WattpadSuffixes) suffixes.Add(s);
+                }
+                if (cfg.ArchiveEnabled)
+                {
+                    foreach (string s in ArchiveSuffixes) suffixes.Add(s);
                 }
                 foreach (string d in cfg.CustomDomains) suffixes.Add(d);
 
@@ -738,6 +767,14 @@ namespace AtlasDPI
                 h.EndsWith("blox.com") || h.EndsWith("robloxlabs.com") || h.EndsWith("rbxinfra.net"))
             {
                 return "Roblox";
+            }
+            if (h.EndsWith("wattpad.com") || h.EndsWith("w.tt") || h.EndsWith("wattpad.net"))
+            {
+                return "Wattpad";
+            }
+            if (h.EndsWith("archive.org") || h.EndsWith("pastebin.com"))
+            {
+                return "Archive";
             }
             return "Ozel";
         }
@@ -937,7 +974,10 @@ namespace AtlasDPI
                     if (switchGlobal) SaveStrategyForNetwork(_networkId, usedIdx);
                 }
 
-                Log(string.Format("[+] {0}: {1} baglandi | {2} | {3} ms", svc, host, Strategies[usedIdx], sw.ElapsedMilliseconds));
+                long hsMs = sw.ElapsedMilliseconds;
+                Interlocked.Add(ref _latencySumMs, hsMs);
+                Interlocked.Increment(ref _latencyCount);
+                Log(string.Format("[+] {0}: {1} baglandi | {2} | {3} ms", svc, host, Strategies[usedIdx], hsMs));
 
                 server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
                 client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
@@ -991,9 +1031,29 @@ namespace AtlasDPI
                         }
                     }
 
-                    Task up = PumpAsync(cs, ss, server, client.Client, true, ct);
-                    Task down = PumpAsync(ss, cs, client.Client, server, false, ct);
+                    long[] downCounter = new long[1];
+                    DateTime pumpStart = DateTime.UtcNow;
+                    Task up = PumpAsync(cs, ss, server, client.Client, true, null, ct);
+                    Task down = PumpAsync(ss, cs, client.Client, server, false, downCounter, ct);
                     await Task.WhenAll(up, down);
+
+                    // Post-handshake self-healing watchdog: detect early silent RST/drops right after ClientHello
+                    long totalDown = firstLen + Interlocked.Read(ref downCounter[0]);
+                    double lifeMs = (DateTime.UtcNow - pumpStart).TotalMilliseconds;
+                    if (totalDown > 300)
+                    {
+                        Interlocked.Exchange(ref _softFailStreak, 0);
+                    }
+                    else if (string.Equals(currentMode, "auto", StringComparison.OrdinalIgnoreCase) && totalDown <= 150 && lifeMs < 2000)
+                    {
+                        int streak = Interlocked.Increment(ref _softFailStreak);
+                        if (streak >= 4)
+                        {
+                            Interlocked.Exchange(ref _softFailStreak, 0);
+                            Log(string.Format("[!] Ardisik {0} erken baglanti dususu algilandi ({1}). Otomatik yeniden ayar baslatiliyor...", streak, host));
+                            Task ignoredTune = Task.Run(delegate { return TuneAsync(true); });
+                        }
+                    }
                 }
             }
             catch { }
@@ -1005,7 +1065,7 @@ namespace AtlasDPI
             }
         }
 
-        private static async Task PumpAsync(NetworkStream from, NetworkStream to, Socket toSock, Socket fromSock, bool isUpload, CancellationToken ct)
+        private static async Task PumpAsync(NetworkStream from, NetworkStream to, Socket toSock, Socket fromSock, bool isUpload, long[] localCounter, CancellationToken ct)
         {
             byte[] buf = Pool.Rent();
             bool clean = false;
@@ -1022,6 +1082,7 @@ namespace AtlasDPI
                     await to.WriteAsync(buf, 0, n, ct);
                     if (isUpload) Interlocked.Add(ref _bytesIn, n);
                     else Interlocked.Add(ref _bytesOut, n);
+                    if (localCounter != null) Interlocked.Add(ref localCounter[0], n);
                 }
             }
             catch { }
@@ -1352,6 +1413,23 @@ namespace AtlasDPI
                             { "customDomainsCount", cdCount }
                         });
                     }
+                    else if (method == "POST" && path == "/flush-dns")
+                    {
+                        DnsCache.Clear();
+                        try
+                        {
+                            lock (DnsFileLock)
+                            {
+                                if (!string.IsNullOrEmpty(_dnsCachePath) && File.Exists(_dnsCachePath))
+                                {
+                                    File.Delete(_dnsCachePath);
+                                }
+                            }
+                        }
+                        catch { }
+                        Log("[i] DNS onbellegi temizlendi.");
+                        jsonBody = "{\"ok\":true,\"message\":\"DNS onbellegi temizlendi.\"}";
+                    }
                     else if (method == "POST" && path == "/shutdown")
                     {
                         jsonBody = "{\"ok\":true,\"message\":\"Kapatiliyor.\"}";
@@ -1392,6 +1470,12 @@ namespace AtlasDPI
             List<string> enabledServices = new List<string>();
             if (cfg.DiscordEnabled) enabledServices.Add("Discord");
             if (cfg.RobloxEnabled) enabledServices.Add("Roblox");
+            if (cfg.WattpadEnabled) enabledServices.Add("Wattpad");
+            if (cfg.ArchiveEnabled) enabledServices.Add("Archive");
+
+            long lCount = Interlocked.Read(ref _latencyCount);
+            long lSum = Interlocked.Read(ref _latencySumMs);
+            int avgLatency = lCount > 0 ? (int)(lSum / lCount) : 0;
 
             int uptime = (int)(DateTime.UtcNow - _startedUtc).TotalSeconds;
             if (uptime < 0) uptime = 0;
@@ -1401,6 +1485,8 @@ namespace AtlasDPI
             data["version"] = EngineVersion;
             data["mode"] = cfg.Mode;
             data["activeStrategy"] = Strategies[_learnedIndex];
+            data["activeDohProvider"] = _activeDohProvider;
+            data["avgLatencyMs"] = avgLatency;
             data["isTuning"] = _isTuning;
             data["networkId"] = _networkId;
             data["uptimeSeconds"] = uptime;
@@ -1513,10 +1599,23 @@ namespace AtlasDPI
         private static string[] QueryAllDoH(string host, out int ttl)
         {
             ttl = 300;
-            foreach (DoHProvider p in DoHProviders)
+            int start = _activeDohIdx;
+            if (start < 0 || start >= DoHProviders.Length) start = 0;
+            for (int offset = 0; offset < DoHProviders.Length; offset++)
             {
+                int idx = (start + offset) % DoHProviders.Length;
+                DoHProvider p = DoHProviders[idx];
                 string[] ips = QueryDoHProvider(p, host, out ttl);
-                if (ips != null && ips.Length > 0) return ips;
+                if (ips != null && ips.Length > 0)
+                {
+                    if (_activeDohIdx != idx)
+                    {
+                        _activeDohIdx = idx;
+                        _activeDohProvider = p.Name;
+                        Log("[i] DoH saglayici guncellendi: " + p.Name);
+                    }
+                    return ips;
+                }
             }
             return null;
         }

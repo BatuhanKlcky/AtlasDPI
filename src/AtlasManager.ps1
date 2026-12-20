@@ -104,6 +104,12 @@ $RobloxNrpt = @(
     '.roblox.com', '.rbxcdn.com', '.rbx.com', '.blox.com', '.robloxlabs.com', '.rbxinfra.net'
 )
 
+$WattpadCoreHosts = @('wattpad.com', 'www.wattpad.com', 'w.tt', 'api.wattpad.com', 'wattpad.net')
+$WattpadNrpt = @('.wattpad.com', '.w.tt', '.wattpad.net')
+
+$ArchiveCoreHosts = @('archive.org', 'www.archive.org', 'web.archive.org', 'pastebin.com', 'www.pastebin.com')
+$ArchiveNrpt = @('.archive.org', '.pastebin.com')
+
 function Get-ActiveHostsList($cfg) {
     $list = New-Object System.Collections.Generic.List[string]
     if ($cfg.services.Discord) {
@@ -111,6 +117,12 @@ function Get-ActiveHostsList($cfg) {
     }
     if ($cfg.services.Roblox) {
         foreach ($h in $RobloxCoreHosts) { if (-not $list.Contains($h)) { $list.Add($h) } }
+    }
+    if ($cfg.services.Wattpad) {
+        foreach ($h in $WattpadCoreHosts) { if (-not $list.Contains($h)) { $list.Add($h) } }
+    }
+    if ($cfg.services.Archive) {
+        foreach ($h in $ArchiveCoreHosts) { if (-not $list.Contains($h)) { $list.Add($h) } }
     }
     if ($cfg.customDomains) {
         foreach ($d in $cfg.customDomains) {
@@ -133,6 +145,12 @@ function Get-ActiveNrptList($cfg) {
     }
     if ($cfg.services.Roblox) {
         foreach ($n in $RobloxNrpt) { if (-not $list.Contains($n)) { $list.Add($n) } }
+    }
+    if ($cfg.services.Wattpad) {
+        foreach ($n in $WattpadNrpt) { if (-not $list.Contains($n)) { $list.Add($n) } }
+    }
+    if ($cfg.services.Archive) {
+        foreach ($n in $ArchiveNrpt) { if (-not $list.Contains($n)) { $list.Add($n) } }
     }
     if ($cfg.customDomains) {
         foreach ($d in $cfg.customDomains) {
@@ -459,10 +477,13 @@ switch ($Action) {
 
     'set-services' {
         $parts = @($Services -split ',' | ForEach-Object { $_.Trim().ToLowerInvariant() })
-        $cfg.services.Discord = ($parts -contains 'discord')
-        $cfg.services.Roblox = ($parts -contains 'roblox')
+        $cfg.services | Add-Member -NotePropertyName 'Discord' -NotePropertyValue ($parts -contains 'discord') -Force
+        $cfg.services | Add-Member -NotePropertyName 'Roblox'  -NotePropertyValue ($parts -contains 'roblox')  -Force
+        $cfg.services | Add-Member -NotePropertyName 'Wattpad' -NotePropertyValue ($parts -contains 'wattpad') -Force
+        $cfg.services | Add-Member -NotePropertyName 'Archive' -NotePropertyValue ($parts -contains 'archive') -Force
+        $cfg.version = '2.1.0'
         Save-Config $cfg
-        Ok "Servis secimi kaydedildi: Discord=$($cfg.services.Discord), Roblox=$($cfg.services.Roblox)"
+        Ok "Servis secimi kaydedildi: Discord=$($cfg.services.Discord), Roblox=$($cfg.services.Roblox), Wattpad=$($cfg.services.Wattpad), Archive=$($cfg.services.Archive)"
         if (Test-Admin) { [void](Update-HostsAndNrpt $cfg) }
         [void](Invoke-Api 'POST' '/reload' 1500)
     }
@@ -542,7 +563,9 @@ switch ($Action) {
         Write-Host "  Otomatik Basla : " -NoNewline
         Write-Host $(if ($task) { 'AKTIF' } else { 'KAPALI' })
 
-        Write-Host "  Servisler      : Discord=$(if ($cfg.services.Discord) {'ACIK'} else {'KAPALI'}), Roblox=$(if ($cfg.services.Roblox) {'ACIK'} else {'KAPALI'})"
+        $wState = if ($cfg.services.Wattpad) {'ACIK'} else {'KAPALI'}
+        $aState = if ($cfg.services.Archive) {'ACIK'} else {'KAPALI'}
+        Write-Host "  Servisler      : Discord=$(if ($cfg.services.Discord) {'ACIK'} else {'KAPALI'}), Roblox=$(if ($cfg.services.Roblox) {'ACIK'} else {'KAPALI'}), Wattpad=$wState, Archive=$aState"
         $cd = if ($cfg.customDomains -and $cfg.customDomains.Count -gt 0) { $cfg.customDomains -join ', ' } else { '(yok)' }
         Write-Host "  Ozel Alan Adi  : $cd"
 
@@ -550,7 +573,7 @@ switch ($Action) {
             $mbIn = [math]::Round(($st.bytesIn / 1MB), 2)
             $mbOut = [math]::Round(($st.bytesOut / 1MB), 2)
             Write-Host "  Baglanti       : $($st.activeConnections) aktif / $($st.totalConnections) toplam ($($st.failedConnections) hata)"
-            Write-Host "  DNS Onbellek   : $($st.dnsCacheHits) isabet / $($st.dnsQueries) sorgu"
+            Write-Host "  DNS / Gecikme  : $($st.activeDohProvider) ($($st.dnsCacheHits) isabet) / Ort. $($st.avgLatencyMs) ms"
             Write-Host "  Veri Transferi : $mbIn MB giden / $mbOut MB gelen"
             Write-Host "  Ag Kimligi     : $($st.networkId)"
         }

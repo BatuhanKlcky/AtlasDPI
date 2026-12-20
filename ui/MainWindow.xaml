@@ -157,7 +157,7 @@
                     <Ellipse x:Name="SidebarDot" Width="8" Height="8" Fill="#F43F5E" Margin="0,0,7,0" VerticalAlignment="Center"/>
                     <TextBlock x:Name="SidebarStateText" Text="Bağlı Değil" FontSize="12" FontWeight="SemiBold" Foreground="#F1F5F9"/>
                   </StackPanel>
-                  <TextBlock Text="Sürücüsüz · VPN değil · v2.0" FontSize="10.5" Foreground="#94A3B8"/>
+                  <TextBlock Text="Sürücüsüz · VPN değil · v2.1" FontSize="10.5" Foreground="#94A3B8"/>
                 </StackPanel>
               </Border>
             </Grid>
@@ -191,13 +191,13 @@
               <!-- ==================== PAGE 1: ANA PANEL ==================== -->
               <Grid x:Name="PageHome" Visibility="Visible">
                 <Grid.RowDefinitions>
-                  <RowDefinition Height="244"/>
-                  <RowDefinition Height="108"/>
+                  <RowDefinition Height="228"/>
+                  <RowDefinition Height="102"/>
                   <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
                 <!-- Hero 3D Orb Card -->
-                <Border Grid.Row="0" Style="{StaticResource GlassCardStyle}" Margin="0,0,0,16">
+                <Border Grid.Row="0" Style="{StaticResource GlassCardStyle}" Margin="0,0,0,14">
                   <Grid Margin="26,18">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="220"/>
@@ -311,9 +311,9 @@
 
                   <Border Grid.Column="4" Style="{StaticResource GlassCardStyle}" Padding="16,12">
                     <StackPanel>
-                      <TextBlock Text="DNS ÖNBELLEK" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8"/>
-                      <TextBlock x:Name="KpiDns" Text="0" FontSize="20" FontWeight="Bold" Foreground="#34D399" Margin="0,4,0,2"/>
-                      <TextBlock x:Name="KpiDnsSub" Text="Toplam sorgu: 0" FontSize="11" Foreground="#64748B"/>
+                      <TextBlock Text="ŞİFRELİ DNS" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8"/>
+                      <TextBlock x:Name="KpiDns" Text="Cloudflare" FontSize="18" FontWeight="Bold" Foreground="#34D399" Margin="0,5,0,3"/>
+                      <TextBlock x:Name="KpiDnsSub" Text="0 önbellek isabeti" FontSize="11" Foreground="#64748B"/>
                     </StackPanel>
                   </Border>
 
@@ -326,35 +326,52 @@
                   </Border>
                 </Grid>
 
-                <!-- Services Toggle Card -->
-                <Border Grid.Row="2" Style="{StaticResource GlassCardStyle}" Padding="22,16">
+                <!-- Services Toggle Card (2x2 Grid) -->
+                <Border Grid.Row="2" Style="{StaticResource GlassCardStyle}" Padding="22,14">
                   <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="*"/>
                       <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                      <TextBlock Text="KORUNACAK SERVİSLER" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,10"/>
-                      <CheckBox x:Name="ToggleDiscord" Style="{StaticResource ModernToggleStyle}" IsChecked="True" Margin="0,0,0,10">
+                    <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="KORUNACAK SERVİSLER" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,10"/>
+
+                    <StackPanel Grid.Row="1" Grid.Column="0" VerticalAlignment="Center">
+                      <CheckBox x:Name="ToggleDiscord" Style="{StaticResource ModernToggleStyle}" IsChecked="True" Margin="0,0,0,12">
                         <StackPanel>
-                          <TextBlock Text="Discord" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                          <TextBlock Text="Sesli sohbet, mesajlar ve güncellemeler" FontSize="11" Foreground="#64748B"/>
+                          <TextBlock Text="Discord" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                          <TextBlock Text="Sesli sohbet, mesajlar ve güncellemeler" FontSize="10.5" Foreground="#64748B"/>
+                        </StackPanel>
+                      </CheckBox>
+                      <CheckBox x:Name="ToggleWattpad" Style="{StaticResource ModernToggleStyle}" IsChecked="False">
+                        <StackPanel>
+                          <TextBlock Text="Wattpad" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                          <TextBlock Text="wattpad.com ve alt alan adları" FontSize="10.5" Foreground="#64748B"/>
                         </StackPanel>
                       </CheckBox>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,18,0,0">
-                      <CheckBox x:Name="ToggleRoblox" Style="{StaticResource ModernToggleStyle}" IsChecked="True">
+                    <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Center">
+                      <CheckBox x:Name="ToggleRoblox" Style="{StaticResource ModernToggleStyle}" IsChecked="True" Margin="0,0,0,12">
                         <StackPanel>
-                          <TextBlock Text="Roblox" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                          <TextBlock Text="Web sitesi, CDN ve oyun istemcisi" FontSize="11" Foreground="#64748B"/>
+                          <TextBlock Text="Roblox" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                          <TextBlock Text="Web sitesi, CDN ve oyun istemcisi" FontSize="10.5" Foreground="#64748B"/>
+                        </StackPanel>
+                      </CheckBox>
+                      <CheckBox x:Name="ToggleArchive" Style="{StaticResource ModernToggleStyle}" IsChecked="False">
+                        <StackPanel>
+                          <TextBlock Text="Archive / Pastebin" FontSize="13.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                          <TextBlock Text="archive.org ve pastebin.com" FontSize="10.5" Foreground="#64748B"/>
                         </StackPanel>
                       </CheckBox>
                     </StackPanel>
 
-                    <Button Grid.Column="2" Content="Seçimi Uygula" Style="{StaticResource Primary3DButtonStyle}" VerticalAlignment="Center" Click="BtnSaveServices_Click"/>
+                    <Button Grid.Row="1" Grid.Column="2" Content="Seçimi Uygula" Style="{StaticResource Primary3DButtonStyle}" VerticalAlignment="Center" Click="BtnSaveServices_Click"/>
                   </Grid>
                 </Border>
               </Grid>
@@ -450,7 +467,14 @@
                       <DataGrid.Columns>
                         <DataGridTextColumn Header="Hedef Site" Binding="{Binding Host}" Width="*"/>
                         <DataGridTextColumn Header="Yöntem" Binding="{Binding Strategy}" Width="140"/>
-                        <DataGridTextColumn Header="Durum" Binding="{Binding StatusText}" Width="130"/>
+                        <DataGridTemplateColumn Header="Durum" Width="130">
+                          <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}"
+                                         FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </DataTemplate>
+                          </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Gecikme" Binding="{Binding LatencyText}" Width="110"/>
                       </DataGrid.Columns>
                     </DataGrid>
@@ -490,7 +514,7 @@
                       <TextBlock Text="DPI Atlatma Yöntemi" FontSize="15.5" FontWeight="Bold" Foreground="#F8FAFC"/>
                       <TextBlock Text="Otomatik mod internet sağlayıcınıza en kararlı ve hızlı yöntemi kendisi seçer." FontSize="12" Foreground="#94A3B8" Margin="0,3,0,14"/>
                       <StackPanel Orientation="Horizontal">
-                        <ComboBox x:Name="CmbMode" Width="260" Height="36" FontSize="13" Background="#1E293B" Foreground="#0F172A"/>
+                        <ComboBox x:Name="CmbMode" Style="{StaticResource GlassComboBoxStyle}" Width="260" Height="38"/>
                         <Button Content="Yöntemi Kaydet" Style="{StaticResource Primary3DButtonStyle}" Margin="12,0,0,0" Click="BtnSaveMode_Click"/>
                       </StackPanel>
                       <TextBlock x:Name="LblModeDesc" Text="auto: Tüm 15 yöntemi paralel test eder ve en güvenilir olanı çift doğrulamayla seçer."
@@ -498,13 +522,17 @@
                     </StackPanel>
                   </Border>
 
-                  <Border Style="{StaticResource GlassCardStyle}" Padding="24,20" Margin="0,0,0,16">
+                  <Border Style="{StaticResource GlassCardStyle}" Padding="24,18" Margin="0,0,0,16">
                     <StackPanel>
-                      <TextBlock Text="Ağ ve Sistem Bilgisi" FontSize="15.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,10"/>
-                      <TextBlock x:Name="LblNetDetails" Text="Ağ Kimliği: —  |  HTTPS: 127.0.0.1:443  |  HTTP Redirect: 127.0.0.1:80  |  Yerel DNS: 127.53.53.53:53"
+                      <TextBlock Text="Ağ Bilgisi ve Bakım" FontSize="15.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,8"/>
+                      <TextBlock x:Name="LblNetDetails" Text="Ağ Kimliği: —  |  HTTPS: 127.0.0.1:443  |  HTTP: 127.0.0.1:80  |  DNS: 127.53.53.53:53"
                                  FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap"/>
-                      <TextBlock Text="Güvenlik: Trafiğiniz çözülmez, sürücü kurulmaz, sadece izinli alan adlarına aracılık edilir."
-                                 FontSize="11.5" Foreground="#64748B" Margin="0,8,0,0"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="DNS Önbelleğini Temizle" Style="{StaticResource GlassButtonStyle}" Click="BtnFlushDns_Click"/>
+                        <Button Content="Port 443 / Çakışma Kontrolü" Style="{StaticResource GlassButtonStyle}" Margin="10,0,0,0" Click="BtnCheckConflicts_Click"/>
+                      </StackPanel>
+                      <TextBlock x:Name="LblMaintStatus" Text="Güvenlik: Trafiğiniz çözülmez, sürücü kurulmaz, sadece izinli alan adlarına aracılık edilir."
+                                 FontSize="11.5" Foreground="#64748B" Margin="0,10,0,0"/>
                     </StackPanel>
                   </Border>
 

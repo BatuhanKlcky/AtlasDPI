@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/logo.png" alt="AtlasDPI Logo" width="136" height="136" />
-  <h1>AtlasDPI v2.0</h1>
-  <p><strong>Türkiye'de Discord, Roblox ve özel siteler için sürücüsüz, asenkron yerel DPI/SNI atlatma aracı ve Glassy 3B arayüz.</strong></p>
+  <h1>AtlasDPI v2.1</h1>
+  <p><strong>Türkiye'de Discord, Roblox, Wattpad, Archive ve özel siteler için sürücüsüz, asenkron yerel DPI/SNI atlatma aracı ve Glassy 3B arayüz.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0ea5e9?style=for-the-badge&logo=windows" alt="Windows" />
@@ -59,14 +59,16 @@
 | **Ağ Motoru** | **`async/await` + havuzlanmış 64 KB `BufferPool`** |
 | **TLS 1.3 HRR Koruması** | **`HelloRetryRequest` sonrası ikinci `ClientHello` da korunur** (Electron/Discord tam uyumlu) |
 | **DPI Atlatma Yöntemleri** | **15 yöntem** (`oob2`, `oob`, `oob_tlsrec`, `disorder`, `disorder_sni`, `fake3/5/8/12`, `mix`, `tlsrec`, `tlsrec_mid`, `recfrag`, `multi`, `frag`) |
-| **Otomatik Yöntem Seçimi** | **Öncelik + çift doğrulama (`ProbeStrategy`)** — Superonline/Vodafone/Türk Telekom uyumlu |
+| **Otomatik Yöntem Seçimi** | **Öncelik + çift doğrulama (`ProbeStrategy`) + bağlantı sonrası kendini iyileştirme watchdog'u** |
 | **QUIC / HTTP3 & IPv6** | **`AAAA`, `SVCB`, `HTTPS` için `NOERROR/NODATA`** |
 | **HTTP Port 80** | **Yerel `301 → https://` yönlendiricisi** |
-| **DoH DNS Çözümleyici** | **Doğrudan IP'ye TLS (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `94.140.14.14`)** + Stale-While-Revalidate önbellek |
+| **DoH DNS Çözümleyici** | **Otomatik sıralamalı doğrudan IP TLS (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `94.140.14.14`)** + Stale-While-Revalidate önbellek |
+| **Hazır Servis Profilleri** | **Discord, Roblox, Wattpad, Archive / Pastebin** (2×2 modern anahtar gridi) |
+| **Canlı Telemetri** | **Ortalama el sıkışma gecikmesi (`avgLatencyMs`), aktif DoH sağlayıcısı ve 1 tıkla DNS önbellek temizleme** |
 | **Ağ / Uyku Hafızası** | **Gateway/MAC parmak izine göre ayrı strateji hafızası** + uykudan dönüşte otomatik tazeleme |
 | **Özel Siteler** | **Arayüzden ve `config.json` üzerinden canlı ekleme/çıkarma** |
-| **Yerel API** | **`http://127.0.0.1:44399` JSON durum ve kontrol API'si** |
-| **Arayüz** | **Glassy 3B WPF arayüzü + özel simge + sistem tepsisi** |
+| **Yerel API** | **`http://127.0.0.1:44399` JSON durum ve kontrol API'si** (`/status`, `/logs`, `/retune`, `/reload`, `/flush-dns`, `/shutdown`) |
+| **Arayüz** | **Glassy 3B WPF arayüzü, karanlık cam ComboBox, renkli Hat Testi tablosu, özel simge ve sistem tepsisi** |
 
 ---
 

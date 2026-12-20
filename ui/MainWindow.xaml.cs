@@ -25,6 +25,7 @@ namespace AtlasDPI.UI
         public string Strategy { get; set; } = "";
         public string StatusText { get; set; } = "";
         public string LatencyText { get; set; } = "-";
+        public Brush StatusBrush { get; set; } = Brushes.White;
     }
 
     public partial class MainWindow : Window
@@ -183,6 +184,8 @@ namespace AtlasDPI.UI
                 {
                     if (svc.TryGetProperty("Discord", out var d)) ToggleDiscord.IsChecked = d.GetBoolean();
                     if (svc.TryGetProperty("Roblox", out var r)) ToggleRoblox.IsChecked = r.GetBoolean();
+                    if (svc.TryGetProperty("Wattpad", out var w)) ToggleWattpad.IsChecked = w.GetBoolean();
+                    if (svc.TryGetProperty("Archive", out var a)) ToggleArchive.IsChecked = a.GetBoolean();
                 }
 
                 _domainItems.Clear();
@@ -212,12 +215,13 @@ namespace AtlasDPI.UI
 
                 string strat = root.TryGetProperty("activeStrategy", out var sEl) ? (sEl.GetString() ?? "-") : "-";
                 string mode = root.TryGetProperty("mode", out var mEl) ? (mEl.GetString() ?? "auto") : "auto";
+                string doh = root.TryGetProperty("activeDohProvider", out var dohEl) ? (dohEl.GetString() ?? "Cloudflare") : "Cloudflare";
+                int avgMs = root.TryGetProperty("avgLatencyMs", out var latEl) ? latEl.GetInt32() : 0;
                 bool tuning = root.TryGetProperty("isTuning", out var tEl) && tEl.GetBoolean();
                 long active = root.TryGetProperty("activeConnections", out var aEl) ? aEl.GetInt64() : 0;
                 long total = root.TryGetProperty("totalConnections", out var totEl) ? totEl.GetInt64() : 0;
                 long failed = root.TryGetProperty("failedConnections", out var fEl) ? fEl.GetInt64() : 0;
                 long dnsHits = root.TryGetProperty("dnsCacheHits", out var dhEl) ? dhEl.GetInt64() : 0;
-                long dnsQ = root.TryGetProperty("dnsQueries", out var dqEl) ? dqEl.GetInt64() : 0;
                 long bIn = root.TryGetProperty("bytesIn", out var biEl) ? biEl.GetInt64() : 0;
                 long bOut = root.TryGetProperty("bytesOut", out var boEl) ? boEl.GetInt64() : 0;
                 int upSec = root.TryGetProperty("uptimeSeconds", out var uEl) ? uEl.GetInt32() : 0;
@@ -228,16 +232,16 @@ namespace AtlasDPI.UI
                 int dnsPort = root.TryGetProperty("dnsPort", out var dpEl) ? dpEl.GetInt32() : 53;
 
                 KpiStrategy.Text = strat;
-                KpiStrategySub.Text = tuning ? "Tarama sürüyor..." : $"Mod: {mode}";
+                KpiStrategySub.Text = tuning ? "Tarama sürüyor..." : (avgMs > 0 ? $"Ort. {avgMs} ms · {mode}" : $"Mod: {mode}");
                 KpiConns.Text = $"{active} / {total}";
                 KpiConnsSub.Text = $"Hata: {failed}";
-                KpiDns.Text = dnsHits.ToString();
-                KpiDnsSub.Text = $"Toplam sorgu: {dnsQ}";
+                KpiDns.Text = doh;
+                KpiDnsSub.Text = $"{dnsHits} önbellek isabeti";
                 double mb = Math.Round((bIn + bOut) / (1024.0 * 1024.0), 2);
                 KpiTraffic.Text = $"{mb} MB";
                 KpiTrafficSub.Text = $"Süre: {upSec / 60} dk";
                 LblNetDetails.Text = $"Ağ Kimliği: {netId}  |  HTTPS: 127.0.0.1:{httpsPort}  |  HTTP: 127.0.0.1:{httpPort}  |  DNS: {dnsIp}:{dnsPort}";
-                _tray.Text = $"AtlasDPI: Çalışıyor ({strat})";
+                _tray.Text = $"AtlasDPI v2.1: Çalışıyor ({strat})";
             }
             catch
             {
@@ -247,11 +251,11 @@ namespace AtlasDPI.UI
                 KpiStrategySub.Text = "Proxy kapalı";
                 KpiConns.Text = "0 / 0";
                 KpiConnsSub.Text = "Hata: 0";
-                KpiDns.Text = "0";
-                KpiDnsSub.Text = "Toplam sorgu: 0";
+                KpiDns.Text = "—";
+                KpiDnsSub.Text = "0 önbellek isabeti";
                 KpiTraffic.Text = "0 MB";
                 KpiTrafficSub.Text = "Süre: 0 dk";
-                _tray.Text = "AtlasDPI: Durduruldu";
+                _tray.Text = "AtlasDPI v2.1: Durduruldu";
             }
 
             if (PageLogs.Visibility == Visibility.Visible)
@@ -486,10 +490,76 @@ namespace AtlasDPI.UI
             var svcs = new List<string>();
             if (ToggleDiscord.IsChecked == true) svcs.Add("Discord");
             if (ToggleRoblox.IsChecked == true) svcs.Add("Roblox");
+            if (ToggleWattpad.IsChecked == true) svcs.Add("Wattpad");
+            if (ToggleArchive.IsChecked == true) svcs.Add("Archive");
             string arg = string.Join(",", svcs);
             ActionToast.Text = "Servis seçimi uygulanıyor...";
             await RunManagerAsync($"-Action set-services -Services \"{arg}\"", true);
             ActionToast.Text = svcs.Count > 0 ? $"Uygulandı: {arg}" : "Hiçbir servis seçilmedi.";
+        }
+
+        private static Brush StatusToBrush(string st)
+        {
+            if (st == "GEÇTİ") return new SolidColorBrush(Color.FromRgb(52, 211, 153));
+            if (st == "ULAŞILAMADI") return new SolidColorBrush(Color.FromRgb(251, 191, 36));
+            return new SolidColorBrush(Color.FromRgb(251, 113, 133));
+        }
+
+        private async void BtnFlushDns_Click(object sender, RoutedEventArgs e)
+        {
+            LblMaintStatus.Text = "DNS önbelleği temizleniyor...";
+            bool ok = false;
+            try
+            {
+                var r = await _http.PostAsync($"http://127.0.0.1:{_apiPort}/flush-dns", null);
+                ok = r.IsSuccessStatusCode;
+            }
+            catch { }
+            await Task.Run(() =>
+            {
+                try
+                {
+                    using var p = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "ipconfig.exe",
+                        Arguments = "/flushdns",
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    });
+                    p?.WaitForExit(5000);
+                }
+                catch { }
+            });
+            LblMaintStatus.Text = ok
+                ? "DNS önbelleği (AtlasDPI + Windows) temizlendi."
+                : "Windows DNS önbelleği temizlendi (proxy kapalı).";
+            await PollStatusAsync();
+        }
+
+        private async void BtnCheckConflicts_Click(object sender, RoutedEventArgs e)
+        {
+            LblMaintStatus.Text = "Port 443 ve çakışan araçlar kontrol ediliyor...";
+            string output = await Task.Run(() =>
+            {
+                try
+                {
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "powershell.exe",
+                        Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{_managerScript}\" -Action conflicts",
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        CreateNoWindow = true
+                    };
+                    using var p = Process.Start(psi);
+                    if (p == null) return "Kontrol başlatılamadı.";
+                    string text = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(8000);
+                    return text.Trim();
+                }
+                catch (Exception ex) { return "Hata: " + ex.Message; }
+            });
+            LblMaintStatus.Text = output.Replace(Environment.NewLine, " · ");
         }
 
         private async void BtnAddDomain_Click(object sender, RoutedEventArgs e) => await AddDomainAsync();
@@ -581,7 +651,8 @@ namespace AtlasDPI.UI
                                     Host = parts[1],
                                     Strategy = parts[2],
                                     StatusText = st,
-                                    LatencyText = ms
+                                    LatencyText = ms,
+                                    StatusBrush = StatusToBrush(st)
                                 }));
                             }
                         }
@@ -640,19 +711,19 @@ namespace AtlasDPI.UI
                         {
                             string st = parts[4] == "OK" ? "GEÇTİ" : (parts[4] == "NOCONNECT" ? "ULAŞILAMADI" : "ENGELLİ");
                             string ms = int.TryParse(parts[3], out int m) && m >= 0 ? $"{m} ms" : "—";
-                            _benchRows.Add(new BenchRow { Host = parts[1], Strategy = parts[2], StatusText = st, LatencyText = ms });
+                            _benchRows.Add(new BenchRow { Host = parts[1], Strategy = parts[2], StatusText = st, LatencyText = ms, StatusBrush = StatusToBrush(st) });
                         }
                     }
                     LblBenchStatus.Text = "Hat: AS34984 Superonline İletişim Hizmetleri A.Ş.";
                 }
                 else
                 {
-                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "oob2", StatusText = "GEÇTİ", LatencyText = "185 ms" });
-                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "oob", StatusText = "GEÇTİ", LatencyText = "189 ms" });
-                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "oob_tlsrec", StatusText = "GEÇTİ", LatencyText = "165 ms" });
-                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "disorder", StatusText = "ENGELLİ", LatencyText = "—" });
-                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "fake3", StatusText = "GEÇTİ", LatencyText = "502 ms" });
-                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "multi", StatusText = "GEÇTİ", LatencyText = "184 ms" });
+                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "oob2", StatusText = "GEÇTİ", LatencyText = "185 ms", StatusBrush = StatusToBrush("GEÇTİ") });
+                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "oob", StatusText = "GEÇTİ", LatencyText = "189 ms", StatusBrush = StatusToBrush("GEÇTİ") });
+                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "oob_tlsrec", StatusText = "GEÇTİ", LatencyText = "165 ms", StatusBrush = StatusToBrush("GEÇTİ") });
+                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "disorder", StatusText = "ENGELLİ", LatencyText = "—", StatusBrush = StatusToBrush("ENGELLİ") });
+                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "fake3", StatusText = "GEÇTİ", LatencyText = "502 ms", StatusBrush = StatusToBrush("GEÇTİ") });
+                    _benchRows.Add(new BenchRow { Host = "discord.com", Strategy = "multi", StatusText = "GEÇTİ", LatencyText = "184 ms", StatusBrush = StatusToBrush("GEÇTİ") });
                 }
             }
 

@@ -1,18 +1,18 @@
 {
-    "version":  "1.0.0",
-    "mode":  "auto",
-    "httpsPort":  443,
-    "httpPort":  80,
-    "enableHttpRedirect":  true,
-    "dnsIp":  "127.53.53.53",
-    "dnsPort":  53,
-    "apiPort":  44399,
-    "services":  {
-                     "Discord":  true,
-                     "Roblox":  false
-                 },
-    "customDomains":  [
-
-                      ],
-    "logMaxBytes":  1048576
+  "version": "2.1.0",
+  "mode": "auto",
+  "httpsPort": 443,
+  "httpPort": 80,
+  "enableHttpRedirect": true,
+  "dnsIp": "127.53.53.53",
+  "dnsPort": 53,
+  "apiPort": 44399,
+  "services": {
+    "Discord": true,
+    "Roblox": true,
+    "Wattpad": false,
+    "Archive": false
+  },
+  "customDomains": [],
+  "logMaxBytes": 1048576
 }

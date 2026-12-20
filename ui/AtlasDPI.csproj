@@ -11,7 +11,7 @@
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <Version>2.1.0</Version>
+    <Version>2.1.1</Version>
     <Product>AtlasDPI</Product>
     <Company>AtlasDPI</Company>
     <Description>Gelismis Glassy 3B Yerel DPI/SNI Atlatma Arayuzu</Description>

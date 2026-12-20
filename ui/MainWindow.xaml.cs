@@ -174,6 +174,8 @@ namespace AtlasDPI.UI
                 var root = doc.RootElement;
 
                 if (root.TryGetProperty("apiPort", out var p) && p.TryGetInt32(out int port)) _apiPort = port;
+                if (root.TryGetProperty("autoStart", out var ast)) ToggleAutoStart.IsChecked = ast.GetBoolean();
+                else ToggleAutoStart.IsChecked = true;
                 if (root.TryGetProperty("mode", out var m))
                 {
                     string mode = m.GetString() ?? "auto";
@@ -503,6 +505,16 @@ namespace AtlasDPI.UI
             if (st == "GEÇTİ") return new SolidColorBrush(Color.FromRgb(52, 211, 153));
             if (st == "ULAŞILAMADI") return new SolidColorBrush(Color.FromRgb(251, 191, 36));
             return new SolidColorBrush(Color.FromRgb(251, 113, 133));
+        }
+
+        private async void ToggleAutoStart_Click(object sender, RoutedEventArgs e)
+        {
+            bool en = ToggleAutoStart.IsChecked == true;
+            LblMaintStatus.Text = en ? "Windows başlangıcında otomatik başlatma açılıyor..." : "Windows başlangıcında otomatik başlatma kapatılıyor...";
+            await RunManagerAsync($"-Action set-autostart -Enabled {(en ? "true" : "false")}", true);
+            LblMaintStatus.Text = en
+                ? "Windows başlangıcında otomatik başlatma açıldı."
+                : "Windows başlangıcında otomatik başlatma kapatıldı.";
         }
 
         private async void BtnFlushDns_Click(object sender, RoutedEventArgs e)

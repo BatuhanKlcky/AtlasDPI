@@ -1,10 +1,11 @@
 ﻿# AtlasDPI Sistem ve Yapilandirma Yoneticisi (PowerShell 5.1)
 param(
-    [ValidateSet('install', 'uninstall', 'start', 'stop', 'restart', 'status', 'test', 'log', 'set-mode', 'set-services', 'add-domain', 'remove-domain', 'conflicts', 'sync-dns')]
+    [ValidateSet('install', 'uninstall', 'start', 'stop', 'restart', 'status', 'test', 'log', 'set-mode', 'set-services', 'set-autostart', 'add-domain', 'remove-domain', 'conflicts', 'sync-dns')]
     [string]$Action = 'status',
     [string]$Mode = '',
     [string]$Services = '',
     [string]$Domain = '',
+    [string]$Enabled = 'true',
     [switch]$Force,
     [switch]$NoRestartApps
 )
@@ -43,8 +44,9 @@ function Test-Admin {
 function Read-Config {
     if (-not (Test-Path $configPath)) {
         return [ordered]@{
-            version = '1.0.0'
+            version = '2.1.1'
             mode = 'auto'
+            autoStart = $true
             httpsPort = 443
             httpPort = 80
             enableHttpRedirect = $true
@@ -420,7 +422,13 @@ switch ($Action) {
         }
         Stop-ProxyGraceful
         [void](Update-HostsAndNrpt $cfg)
-        [void](Register-AtlasTask)
+        $autoStart = if ($null -eq $cfg.autoStart) { $true } else { [bool]$cfg.autoStart }
+        if ($autoStart) {
+            [void](Register-AtlasTask)
+        } else {
+            try { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue } catch { }
+            Info "Otomatik baslatma kapali (istege bagli olarak Ayarlar'dan acabilirsiniz)."
+        }
         [void](Start-ProxyProcess)
         Restart-TargetApps $cfg
         Ok "Kurulum tamamlandi!"
@@ -486,6 +494,23 @@ switch ($Action) {
         Ok "Servis secimi kaydedildi: Discord=$($cfg.services.Discord), Roblox=$($cfg.services.Roblox), Wattpad=$($cfg.services.Wattpad), Archive=$($cfg.services.Archive)"
         if (Test-Admin) { [void](Update-HostsAndNrpt $cfg) }
         [void](Invoke-Api 'POST' '/reload' 1500)
+    }
+
+    'set-autostart' {
+        $en = @('true', '1', 'yes', 'on') -contains $Enabled.Trim().ToLowerInvariant()
+        $cfg | Add-Member -NotePropertyName 'autoStart' -NotePropertyValue $en -Force
+        Save-Config $cfg
+        if (-not (Test-Admin)) {
+            Bad "Otomatik baslatma ayarini degistirmek icin Yonetici yetkisi gerekli."
+            exit 1
+        }
+        if ($en) {
+            [void](Register-AtlasTask)
+            Ok "Windows baslangicinda otomatik baslatma acildi."
+        } else {
+            try { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue } catch { }
+            Ok "Windows baslangicinda otomatik baslatma kapatildi."
+        }
     }
 
     'add-domain' {

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>AtlasDPI</AssemblyName>
+    <RootNamespace>AtlasDPI.UI</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <Version>2.0.0</Version>
+    <Product>AtlasDPI</Product>
+    <Company>AtlasDPI</Company>
+    <Description>Gelismis Glassy 3B Yerel DPI/SNI Atlatma Arayuzu</Description>
+    <ApplicationIcon>..\assets\atlasdpi.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\assets\atlasdpi.ico" Link="atlasdpi.ico" />
+  </ItemGroup>
+</Project>

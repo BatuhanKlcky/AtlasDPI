@@ -1,0 +1,15 @@
+# Yerel çalışma verileri (ağ kimliği, loglar, hosts yedeği)
+data/
+_smoke_test/
+*.log
+*.tmp
+
+# .NET derleme çıktıları
+ui/bin/
+ui/obj/
+ui/publish/
+
+# Sistem dosyaları
+Thumbs.db
+desktop.ini
+.DS_Store
